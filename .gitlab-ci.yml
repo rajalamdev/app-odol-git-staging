@@ -1,0 +1,42 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_IMAGE: app-odol:latest
+  DOCKER_TLS_CERTDIR: ""
+
+build:
+  stage: build
+  image: docker:stable
+  services:
+    - name: docker:stable-dind
+      alias: docker
+  tags:
+    - odol-dev
+  script:
+    - unset DOCKER_HOST
+    - docker build -t $DOCKER_IMAGE .
+  only:
+    - dev
+  environment:
+    name: development
+
+deploy:
+  stage: deploy
+  image: docker:stable
+  services:
+    - name: docker:stable-dind
+      alias: docker
+  tags:
+    - odol-dev
+  script:
+    - unset DOCKER_HOST
+    - cd /opt/docker/odol
+    - docker stop app-odol || true
+    - docker rm app-odol || true
+    - docker compose up app-odol -d
+  only:
+    - dev
+  environment:
+    name: development
